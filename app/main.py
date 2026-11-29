@@ -6,6 +6,8 @@ from fastapi import FastAPI
 
 from app.config import settings
 
+from app.api import router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -16,6 +18,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Roam & Frame AI Assistant", lifespan=lifespan)
+app.include_router(router)
 
 
 @app.get("/health")

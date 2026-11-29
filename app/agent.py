@@ -11,6 +11,15 @@ from app.mcp_client import MCP_SERVER_NAME, build_options
 
 TOOL_PREFIX = f"mcp__{MCP_SERVER_NAME}__"
 
+ANSWER_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {"type": "string"},
+        "items": {"type": "array", "items": {"type": "object"}},
+    },
+    "required": ["summary", "items"],
+}
+
 
 class AssistantError(Exception):
     pass
@@ -22,7 +31,10 @@ def system_prompt(timezone: str) -> str:
         "You are the Roam & Frame shop assistant. You can only read data, never change it. "
         f"Today is {today}. The customer's timezone is {timezone}; pass it to tools that accept a timezone. "
         "Answer only from tool results. If you cannot find something, say so. "
-        "This is a single question with a single answer, so do not ask follow-up questions."
+        "This is a single question with a single answer, so do not ask follow-up questions. "
+        "In summary, write one or two plain sentences without Markdown. "
+        "In items, put one object per order or product with clearly named fields; "
+        "use an empty list if there is nothing to list."
     )
 
 
@@ -40,6 +52,7 @@ async def ask(text: str, timezone: str, jwt: str) -> dict:
     options = build_options(jwt)
     options.system_prompt = system_prompt(timezone)
     options.max_turns = 8
+    options.output_format = {"type": "json_schema", "schema": ANSWER_SCHEMA}
 
     calls = {}  # tool_use_id -> record, kept in call order
     answer = None
@@ -63,7 +76,7 @@ async def ask(text: str, timezone: str, jwt: str) -> dict:
             elif isinstance(message, ResultMessage):
                 if message.is_error:
                     raise AssistantError(f"Agent failed: {message.subtype}")
-                answer = message.result
+                answer = message.structured_output
 
     if answer is None:
         raise AssistantError("No answer received")
