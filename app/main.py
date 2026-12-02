@@ -8,6 +8,7 @@ from app.config import settings
 
 from app.api import router
 
+from app.db import engine
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -15,6 +16,7 @@ async def lifespan(app: FastAPI):
     if not os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
         raise RuntimeError("CLAUDE_CODE_OAUTH_TOKEN is not set")
     yield
+    await engine.dispose()
 
 
 app = FastAPI(title="Roam & Frame AI Assistant", lifespan=lifespan)

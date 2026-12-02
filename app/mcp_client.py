@@ -2,12 +2,14 @@ from claude_agent_sdk import ClaudeAgentOptions
 
 from app.config import settings
 
+from app.model_router import choose_model
+
 MCP_SERVER_NAME = "roam-and-frame"
 
 
 def build_options(jwt: str) -> ClaudeAgentOptions:
     return ClaudeAgentOptions(
-        model=settings.anthropic_model,
+        model=choose_model(),
         mcp_servers={
             MCP_SERVER_NAME: {
                 "type": "http",

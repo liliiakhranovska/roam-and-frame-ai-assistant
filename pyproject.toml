@@ -12,6 +12,9 @@ dependencies = [
     "claude-agent-sdk",
     "pydantic-settings",
     "pyjwt[crypto]",
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg",
+    "alembic",
 ]
 
 [project.optional-dependencies]
