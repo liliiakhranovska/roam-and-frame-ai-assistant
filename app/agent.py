@@ -1,4 +1,5 @@
 import asyncio
+import json
 from collections.abc import Sequence
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -46,6 +47,14 @@ def system_prompt(timezone: str) -> str:
         "use an empty list if there is nothing to list."
     )
 
+def tool_response(content):
+    """The tool's result: parsed JSON when it is JSON, otherwise plain text (for example an error message)."""
+    if isinstance(content, list):
+        content = "".join(part.get("text", "") for part in content if part.get("type") == "text")
+    try:
+        return json.loads(content or "")
+    except ValueError:
+        return content
 
 async def wait_for_mcp(client: ClaudeSDKClient) -> None:
     for _ in range(20):
@@ -77,11 +86,13 @@ async def ask(text: str, timezone: str, jwt: str, history: Sequence[Message] = (
                         calls[block.id] = {
                             "name": block.name.removeprefix(TOOL_PREFIX),
                             "arguments": block.input,
+                            "response": None,
                             "isError": False,
                         }
             elif isinstance(message, UserMessage) and isinstance(message.content, list):
                 for block in message.content:
                     if isinstance(block, ToolResultBlock) and block.tool_use_id in calls:
+                        calls[block.tool_use_id]["response"] = tool_response(block.content)
                         calls[block.tool_use_id]["isError"] = bool(block.is_error)
             elif isinstance(message, ResultMessage):
                 if message.is_error:

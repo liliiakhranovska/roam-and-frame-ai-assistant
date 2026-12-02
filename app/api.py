@@ -38,6 +38,7 @@ class AskRequest(BaseModel):
 class ToolCall(BaseModel):
     name: str
     arguments: dict[str, Any]
+    response: Any = None
     isError: bool
 
 class Answer(BaseModel):
