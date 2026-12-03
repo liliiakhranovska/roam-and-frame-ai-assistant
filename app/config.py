@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     jwt_public_key: str  # required, no default
     anthropic_model: str = "claude-haiku-5-5"
     mcp_url: str = "http://localhost:8090/mcp"
+    customer_mcp_url: str = "http://localhost:8085/mcp"
     server_port: int = 8091
     request_timeout_seconds: float = 60
     database_url: str = "postgresql+asyncpg://assistant_svc:assistant@localhost:5433/assistant"

@@ -12,9 +12,8 @@ from claude_agent_sdk import (
     ToolResultBlock, ToolUseBlock, UserMessage,
 )
 
-from app.mcp_client import MCP_SERVER_NAME, build_options
+from app.mcp_client import build_options, mcp_servers
 
-TOOL_PREFIX = f"mcp__{MCP_SERVER_NAME}__"
 
 ANSWER_SCHEMA = {
     "type": "object",
@@ -47,6 +46,13 @@ def system_prompt(timezone: str) -> str:
         "use an empty list if there is nothing to list."
     )
 
+def tool_name(full_name: str) -> str | None:
+    """'mcp__customer__get_profile' -> 'get_profile'; None if the tool is not one of ours."""
+    parts = full_name.split("__", 2)
+    if len(parts) == 3 and parts[0] == "mcp" and parts[1] in mcp_servers():
+        return parts[2]
+    return None
+
 def tool_response(content):
     """The tool's result: parsed JSON when it is JSON, otherwise plain text (for example an error message)."""
     if isinstance(content, list):
@@ -58,13 +64,13 @@ def tool_response(content):
 
 async def wait_for_mcp(client: ClaudeSDKClient) -> None:
     for _ in range(20):
-        server = (await client.get_mcp_status())["mcpServers"][0]
-        if server["status"] != "pending":
+        servers = (await client.get_mcp_status())["mcpServers"]
+        if all(server["status"] != "pending" for server in servers):
             break
         await asyncio.sleep(0.5)
-    if server["status"] != "connected":
-        raise AssistantError(f"MCP server is {server['status']}")
-
+    problems = [f"{server['name']} is {server['status']}" for server in servers if server["status"] != "connected"]
+    if problems:
+        raise AssistantError("MCP server problem: " + ", ".join(problems))
 
 async def ask(text: str, timezone: str, jwt: str, history: Sequence[Message] = ()) -> dict:
     options = build_options(jwt)
@@ -82,9 +88,10 @@ async def ask(text: str, timezone: str, jwt: str, history: Sequence[Message] = (
         async for message in client.receive_response():
             if isinstance(message, AssistantMessage):
                 for block in message.content:
-                    if isinstance(block, ToolUseBlock) and block.name.startswith(TOOL_PREFIX):
+                    name = tool_name(block.name) if isinstance(block, ToolUseBlock) else None
+                    if name is not None:
                         calls[block.id] = {
-                            "name": block.name.removeprefix(TOOL_PREFIX),
+                            "name": name,
                             "arguments": block.input,
                             "response": None,
                             "isError": False,

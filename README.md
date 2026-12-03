@@ -5,13 +5,16 @@ question and gets an answer, together with every tool call (with its arguments) 
 belong to conversations, so a follow-up such as "which of those has shipped?" works. Conversations are stored in
 the assistant's own Postgres database, and each customer sees only their own.
 
-Built with FastAPI and the Claude Agent SDK, which runs the agent loop and the MCP client. The tools come from
-the platform's `mcp-server` and are read-only. Replies are not streamed: each request returns one JSON answer.
+Built with FastAPI and the Claude Agent SDK, which runs the agent loop and the MCP client. The tools are read-only
+and come from the platform's `mcp-server` and from MCP endpoints in the services themselves (customer-service so
+far). Replies are not streamed: each request returns one JSON answer.
 
 ```
 customer -> api-gateway (8080) -> assistant (8091) -> Claude
                                         |
                                         +-> mcp-server (8090) -> platform services
+                                        |
+                                        +-> customer-service (8085, /mcp)
                                         |
                                         +-> assistant database (5433)
 ```
@@ -21,10 +24,11 @@ customer -> api-gateway (8080) -> assistant (8091) -> Claude
 1. The customer's token is verified; its `sub` is the customer id. It is never taken from the request body.
 2. With a `conversationId`, the conversation is loaded (404 if it is missing or belongs to someone else).
 3. The agent runs. The earlier turns of the conversation are put into the prompt as a block of JSON: the date, the
-   question, the answer summary, its `items` and the names and arguments of the tools that were called. Tool results
-   are not stored, so the agent calls the tools again and the data it reports is current. No database
-   transaction is open while the agent works.
-4. If the agent succeeds, the question and the answer are saved in one transaction. A failed or timed-out question
+   question, the answer summary, its `items` and the names and arguments of the tools that were called. The tool
+   responses are not put into the prompt, so the agent calls the tools again and the data it reports is current.
+   No database transaction is open while the agent works.
+4. If the agent succeeds, the question and the answer are saved in one transaction, together with the tool calls
+   and their responses (these can contain customer data such as the profile). A failed or timed-out question
    is not saved.
 
 Only the prompt is trimmed to the newest `HISTORY_MAX_TURNS` turns and `HISTORY_MAX_CHARS` characters; the database
@@ -81,6 +85,7 @@ conversation.
 | `JWT_PUBLIC_KEY` | none, required | Single-line base64 public key, used to verify the customer's token |
 | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Model used by the agent |
 | `MCP_URL` | `http://localhost:8090/mcp` | MCP server endpoint |
+| `CUSTOMER_MCP_URL` | `http://localhost:8085/mcp` | MCP endpoint of customer-service |
 | `SERVER_PORT` | `8091` | Port of the assistant |
 | `REQUEST_TIMEOUT_SECONDS` | `60` | Time limit for one question |
 | `DATABASE_URL` | `postgresql+asyncpg://assistant_svc:assistant@localhost:5433/assistant` | Assistant database. The default matches `compose.yaml` and is for local use only |
@@ -158,6 +163,7 @@ Response (example values):
     {
       "name": "list_orders",
       "arguments": {"createdFrom": "2026-11-01", "createdTo": "2026-11-29", "timezone": "Europe/Kyiv"},
+      "response": {"items": [{"orderId": "00000000-0000-0000-0000-000000000001", "status": "PLACED", "total": 749.00}], "total": 1, "truncated": false, "note": null},
       "isError": false
     }
   ]
@@ -167,7 +173,8 @@ Response (example values):
 - `answer.items` holds one object per order or product and may be empty. Its field names are chosen by the model
   and can differ between requests.
 - `toolCalls` lists the calls in order, including failed ones. `arguments` are what the model sent; defaults applied
-  by the MCP server are not shown. It is empty when no tool was needed.
+  by the MCP server are not shown. `response` is what the tool returned: parsed JSON when it is JSON, otherwise
+  plain text such as an error message (then `isError` is `true`). `toolCalls` is empty when no tool was needed.
 
 ### Conversations
 
@@ -183,7 +190,7 @@ the same fields plus `messages`, oldest first:
   "messages": [
     {"role": "user", "text": "Find all my orders for this month", "items": null, "toolCalls": null, "createdAt": "2026-12-01T17:50:00Z"},
     {"role": "assistant", "text": "You have 1 order this month.", "items": [{"orderId": "…"}],
-     "toolCalls": [{"name": "list_orders", "arguments": {}, "isError": false}], "createdAt": "2026-12-01T17:50:00Z"}
+     "toolCalls": [{"name": "list_orders", "arguments": {}, "response": {"items": []}, "isError": false}], "createdAt": "2026-12-01T17:50:00Z"}
   ]
 }
 ```
@@ -197,7 +204,7 @@ A conversation that does not exist and one that belongs to another customer both
 | 401 | Missing, invalid or expired token, or a token whose `sub` is not a UUID |
 | 404 | Conversation not found, someone else's, or deleted while the question was being answered |
 | 422 | Invalid `text`, `timezone` or conversation id |
-| 502 | The agent or the MCP server failed |
+| 502 | The agent or an MCP server failed (if any MCP server is down, the whole request fails) |
 | 504 | The request took longer than `REQUEST_TIMEOUT_SECONDS` |
 
 ## Tests

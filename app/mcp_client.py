@@ -4,21 +4,23 @@ from app.config import settings
 
 from app.model_router import choose_model
 
-MCP_SERVER_NAME = "roam-and-frame"
+
+def mcp_servers() -> dict[str, str]:
+    """name -> URL. The name becomes part of the tool names the model sees: mcp__<name>__<tool>."""
+    return {
+        "roam-and-frame": settings.mcp_url,
+        "customer": settings.customer_mcp_url,
+    }
 
 
 def build_options(jwt: str) -> ClaudeAgentOptions:
+    headers = {"Authorization": f"Bearer {jwt}"}
+    servers = mcp_servers()
     return ClaudeAgentOptions(
         model=choose_model(),
-        mcp_servers={
-            MCP_SERVER_NAME: {
-                "type": "http",
-                "url": settings.mcp_url,
-                "headers": {"Authorization": f"Bearer {jwt}"},
-            }
-        },
-        strict_mcp_config=True,   # only this server, none of your personal connectors
+        mcp_servers={name: {"type": "http", "url": url, "headers": headers} for name, url in servers.items()},
+        strict_mcp_config=True,   # only these servers, none of your personal connectors
         setting_sources=[],       # ignore your local Claude Code settings
         tools=[],                 # no built-in file or shell tools
-        allowed_tools=[f"mcp__{MCP_SERVER_NAME}__*"],
+        allowed_tools=[f"mcp__{name}__*" for name in servers],
     )
