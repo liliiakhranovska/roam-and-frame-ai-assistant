@@ -11,6 +11,7 @@ def mcp_servers() -> dict[str, str]:
         "roam-and-frame": settings.mcp_url,
         "customer": settings.customer_mcp_url,
         "cart": settings.cart_mcp_url,
+        "order": settings.order_mcp_url,
     }
 
 

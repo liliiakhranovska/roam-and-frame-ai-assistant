@@ -6,8 +6,8 @@ belong to conversations, so a follow-up such as "which of those has shipped?" wo
 the assistant's own Postgres database, and each customer sees only their own.
 
 Built with FastAPI and the Claude Agent SDK, which runs the agent loop and the MCP client. The tools are read-only
-and come from the platform's `mcp-server` and from MCP endpoints in the services themselves (customer-service and
-cart-service so far). Replies are not streamed: each request returns one JSON answer.
+and come from the platform's `mcp-server` and from MCP endpoints in the services themselves (customer-service, cart-service and
+order-service so far). Replies are not streamed: each request returns one JSON answer.
 
 ```
 customer -> api-gateway (8080) -> assistant (8091) -> Claude
@@ -17,6 +17,8 @@ customer -> api-gateway (8080) -> assistant (8091) -> Claude
                                         +-> customer-service (8085, /mcp)
                                         |
                                         +-> cart-service (8086, /mcp)
+                                        |
+                                        +-> order-service (8088, /mcp)
                                         |
                                         +-> assistant database (5433)
 ```
@@ -89,6 +91,7 @@ conversation.
 | `MCP_URL` | `http://localhost:8090/mcp` | MCP server endpoint |
 | `CUSTOMER_MCP_URL` | `http://localhost:8085/mcp` | MCP endpoint of customer-service |
 | `CART_MCP_URL` | `http://localhost:8086/mcp` | MCP endpoint of cart-service |
+| `ORDER_MCP_URL` | `http://localhost:8088/mcp` | MCP endpoint of order-service |
 | `SERVER_PORT` | `8091` | Port of the assistant |
 | `REQUEST_TIMEOUT_SECONDS` | `60` | Time limit for one question |
 | `DATABASE_URL` | `postgresql+asyncpg://assistant_svc:assistant@localhost:5433/assistant` | Assistant database. The default matches `compose.yaml` and is for local use only |

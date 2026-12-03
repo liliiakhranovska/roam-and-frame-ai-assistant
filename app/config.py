@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     mcp_url: str = "http://localhost:8090/mcp"
     customer_mcp_url: str = "http://localhost:8085/mcp"
     cart_mcp_url: str = "http://localhost:8086/mcp"
+    order_mcp_url: str = "http://localhost:8088/mcp"
     server_port: int = 8091
     request_timeout_seconds: float = 60
     database_url: str = "postgresql+asyncpg://assistant_svc:assistant@localhost:5433/assistant"
