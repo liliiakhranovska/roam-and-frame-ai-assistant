@@ -8,7 +8,7 @@ from app.model_router import choose_model
 def mcp_servers() -> dict[str, str]:
     """name -> URL. The name becomes part of the tool names the model sees: mcp__<name>__<tool>."""
     return {
-        "roam-and-frame": settings.mcp_url,
+        "catalog": settings.catalog_mcp_url,
         "customer": settings.customer_mcp_url,
         "cart": settings.cart_mcp_url,
         "order": settings.order_mcp_url,

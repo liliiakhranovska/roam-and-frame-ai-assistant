@@ -6,13 +6,13 @@ belong to conversations, so a follow-up such as "which of those has shipped?" wo
 the assistant's own Postgres database, and each customer sees only their own.
 
 Built with FastAPI and the Claude Agent SDK, which runs the agent loop and the MCP client. The tools are read-only
-and come from the platform's `mcp-server` and from MCP endpoints in the services themselves (customer-service, cart-service and
-order-service so far). Replies are not streamed: each request returns one JSON answer.
+and come from MCP endpoints in the platform's services themselves (catalog, customer, cart and order; there is no
+separate MCP server). Replies are not streamed: each request returns one JSON answer.
 
 ```
 customer -> api-gateway (8080) -> assistant (8091) -> Claude
                                         |
-                                        +-> mcp-server (8090) -> platform services
+                                        +-> catalog-service (8084, /mcp)
                                         |
                                         +-> customer-service (8085, /mcp)
                                         |
@@ -45,7 +45,7 @@ The service runs on a personal Claude subscription, so it is meant for its owner
 - Python 3.10 or newer
 - A Claude subscription and a token created with `claude setup-token`
 - Docker, for the assistant's own Postgres (`compose.yaml`)
-- `roam-and-frame-ms` running locally: discovery server, gateway, `mcp-server` and the services behind the tools
+- `roam-and-frame-ms` running locally: discovery server, gateway and the services behind the tools
   (customer, catalog, inventory, cart, order, shipping), plus its Postgres
 - The public JWT key of that project (`.local/keys/public.b64`, see its README)
 
@@ -88,7 +88,7 @@ conversation.
 | `CLAUDE_CODE_OAUTH_TOKEN` | none, required | Subscription token. Must be a real environment variable: a value in `.env` is not enough |
 | `JWT_PUBLIC_KEY` | none, required | Single-line base64 public key, used to verify the customer's token |
 | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Model used by the agent |
-| `MCP_URL` | `http://localhost:8090/mcp` | MCP server endpoint |
+| `CATALOG_MCP_URL` | `http://localhost:8084/mcp` | MCP endpoint of catalog-service |
 | `CUSTOMER_MCP_URL` | `http://localhost:8085/mcp` | MCP endpoint of customer-service |
 | `CART_MCP_URL` | `http://localhost:8086/mcp` | MCP endpoint of cart-service |
 | `ORDER_MCP_URL` | `http://localhost:8088/mcp` | MCP endpoint of order-service |

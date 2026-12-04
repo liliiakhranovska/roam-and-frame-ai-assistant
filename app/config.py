@@ -6,7 +6,7 @@ class Settings(BaseSettings):
 
     jwt_public_key: str  # required, no default
     anthropic_model: str = "claude-haiku-5-5"
-    mcp_url: str = "http://localhost:8090/mcp"
+    catalog_mcp_url: str = "http://localhost:8084/mcp"
     customer_mcp_url: str = "http://localhost:8085/mcp"
     cart_mcp_url: str = "http://localhost:8086/mcp"
     order_mcp_url: str = "http://localhost:8088/mcp"
