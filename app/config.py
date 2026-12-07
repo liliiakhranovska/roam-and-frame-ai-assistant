@@ -15,6 +15,6 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://assistant_svc:assistant@localhost:5433/assistant"
     history_max_turns: int = 10
     history_max_chars: int = 20000
-
+    log_level: str = "INFO"
 
 settings = Settings()

@@ -4,6 +4,9 @@ from zoneinfo import ZoneInfo
 
 from app.models import Message
 
+import logging
+
+log = logging.getLogger(__name__)
 
 def _turn(question: Message, reply: Message, zone: ZoneInfo) -> dict:
     return {
@@ -28,8 +31,11 @@ def build_prompt(text: str, messages: Sequence[Message], timezone: str, max_turn
     while turns and len(_render(turns)) > max_chars:
         turns.pop(0)
     if not turns:
-        return text
-    return (
-        f"<conversation_history>\n{_render(turns)}\n</conversation_history>\n\n"
-        f"<new_question>\n{text}\n</new_question>"
-    )
+        prompt = text
+    else:
+        prompt = (
+            f"<conversation_history>\n{_render(turns)}\n</conversation_history>\n\n"
+            f"<new_question>\n{text}\n</new_question>"
+        )
+    log.debug("Prompt for the model:\n%s", prompt)
+    return prompt

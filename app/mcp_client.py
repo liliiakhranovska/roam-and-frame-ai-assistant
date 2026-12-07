@@ -4,6 +4,9 @@ from app.config import settings
 
 from app.model_router import choose_model
 
+# Tools only administrators may use. Hidden from everyone else; the service checks the role as well.
+ADMIN_TOOLS = ["mcp__order__list_all_orders"]
+
 
 def mcp_servers() -> dict[str, str]:
     """name -> URL. The name becomes part of the tool names the model sees: mcp__<name>__<tool>."""
@@ -15,7 +18,7 @@ def mcp_servers() -> dict[str, str]:
     }
 
 
-def build_options(jwt: str) -> ClaudeAgentOptions:
+def build_options(jwt: str, is_admin: bool = False) -> ClaudeAgentOptions:
     headers = {"Authorization": f"Bearer {jwt}"}
     servers = mcp_servers()
     return ClaudeAgentOptions(
@@ -25,4 +28,5 @@ def build_options(jwt: str) -> ClaudeAgentOptions:
         setting_sources=[],       # ignore your local Claude Code settings
         tools=[],                 # no built-in file or shell tools
         allowed_tools=[f"mcp__{name}__*" for name in servers],
+        disallowed_tools=[] if is_admin else ADMIN_TOOLS,
     )

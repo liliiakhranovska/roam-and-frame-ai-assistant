@@ -10,6 +10,11 @@ from app.api import router
 
 from app.db import engine
 
+import logging
+
+logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logging.getLogger("app").setLevel(settings.log_level)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # The Agent SDK reads the token from the process environment, not from Settings

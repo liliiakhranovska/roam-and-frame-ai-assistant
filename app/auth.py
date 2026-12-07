@@ -18,6 +18,7 @@ bearer = HTTPBearer(auto_error=False)
 class Caller:
     customer_id: uuid.UUID
     token: str
+    is_admin: bool = False
 
 
 def current_caller(
@@ -27,7 +28,8 @@ def current_caller(
         try:
             claims = jwt.decode(credentials.credentials, public_key, algorithms=["RS256"],
                                 options={"require": ["sub", "exp"]})
-            return Caller(uuid.UUID(claims["sub"]), credentials.credentials)
+            return Caller(uuid.UUID(claims["sub"]), credentials.credentials,
+                          "ADMIN" in claims.get("roles", []))
         except (jwt.InvalidTokenError, ValueError):
             pass
     raise HTTPException(401, "Invalid or missing token", {"WWW-Authenticate": "Bearer"})

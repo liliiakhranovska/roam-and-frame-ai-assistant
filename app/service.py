@@ -25,7 +25,7 @@ async def ask_in_conversation(
 
     # no database session is open while the agent works
     result = await asyncio.wait_for(
-        ask(text, timezone, caller.token, history),
+        ask(text, timezone, caller.token, history, caller.is_admin),
         settings.request_timeout_seconds,
     )
 
