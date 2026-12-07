@@ -5,17 +5,12 @@ from app.config import settings
 from app.model_router import choose_model
 
 # Tools only administrators may use. Hidden from everyone else; the service checks the role as well.
-ADMIN_TOOLS = ["mcp__order__list_all_orders"]
+ADMIN_TOOLS = ["mcp__shop__list_all_orders"]
 
 
 def mcp_servers() -> dict[str, str]:
     """name -> URL. The name becomes part of the tool names the model sees: mcp__<name>__<tool>."""
-    return {
-        "catalog": settings.catalog_mcp_url,
-        "customer": settings.customer_mcp_url,
-        "cart": settings.cart_mcp_url,
-        "order": settings.order_mcp_url,
-    }
+    return {"shop": settings.mcp_url}
 
 
 def build_options(jwt: str, is_admin: bool = False) -> ClaudeAgentOptions:

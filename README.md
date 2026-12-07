@@ -6,19 +6,12 @@ belong to conversations, so a follow-up such as "which of those has shipped?" wo
 the assistant's own Postgres database, and each customer sees only their own.
 
 Built with FastAPI and the Claude Agent SDK, which runs the agent loop and the MCP client. The tools are read-only
-and come from MCP endpoints in the platform's services themselves (catalog, customer, cart and order; there is no
-separate MCP server). Replies are not streamed: each request returns one JSON answer.
+and come from one MCP endpoint, served by the platform's API gateway. Replies are not streamed: each request returns one JSON answer.
 
 ```
 customer -> api-gateway (8080) -> assistant (8091) -> Claude
                                         |
-                                        +-> catalog-service (8084, /mcp)
-                                        |
-                                        +-> customer-service (8085, /mcp)
-                                        |
-                                        +-> cart-service (8086, /mcp)
-                                        |
-                                        +-> order-service (8088, /mcp)
+                                        +-> api-gateway (8080, /mcp) -> catalog, customer, cart, order services
                                         |
                                         +-> assistant database (5433)
 ```
@@ -88,10 +81,7 @@ conversation.
 | `CLAUDE_CODE_OAUTH_TOKEN` | none, required | Subscription token. Must be a real environment variable: a value in `.env` is not enough |
 | `JWT_PUBLIC_KEY` | none, required | Single-line base64 public key, used to verify the customer's token |
 | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Model used by the agent |
-| `CATALOG_MCP_URL` | `http://localhost:8084/mcp` | MCP endpoint of catalog-service |
-| `CUSTOMER_MCP_URL` | `http://localhost:8085/mcp` | MCP endpoint of customer-service |
-| `CART_MCP_URL` | `http://localhost:8086/mcp` | MCP endpoint of cart-service |
-| `ORDER_MCP_URL` | `http://localhost:8088/mcp` | MCP endpoint of order-service |
+| `MCP_URL` | `http://localhost:8080/mcp` | MCP endpoint of the platform's API gateway |
 | `SERVER_PORT` | `8091` | Port of the assistant |
 | `REQUEST_TIMEOUT_SECONDS` | `60` | Time limit for one question |
 | `DATABASE_URL` | `postgresql+asyncpg://assistant_svc:assistant@localhost:5433/assistant` | Assistant database. The default matches `compose.yaml` and is for local use only |
@@ -210,7 +200,7 @@ A conversation that does not exist and one that belongs to another customer both
 | 401 | Missing, invalid or expired token, or a token whose `sub` is not a UUID |
 | 404 | Conversation not found, someone else's, or deleted while the question was being answered |
 | 422 | Invalid `text`, `timezone` or conversation id |
-| 502 | The agent or an MCP server failed (if any MCP server is down, the whole request fails) |
+| 502 | The agent or the MCP server failed (if only a service behind a tool is down, that tool call returns an error) |
 | 504 | The request took longer than `REQUEST_TIMEOUT_SECONDS` |
 
 ## Tests

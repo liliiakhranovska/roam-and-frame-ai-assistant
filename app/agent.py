@@ -53,7 +53,7 @@ def system_prompt(timezone: str, is_admin: bool = False) -> str:
     )
 
 def tool_name(full_name: str) -> str | None:
-    """'mcp__customer__get_profile' -> 'get_profile'; None if the tool is not one of ours."""
+    """'mcp__shop__get_profile' -> 'get_profile'; None if the tool is not one of ours."""
     parts = full_name.split("__", 2)
     if len(parts) == 3 and parts[0] == "mcp" and parts[1] in mcp_servers():
         return parts[2]
